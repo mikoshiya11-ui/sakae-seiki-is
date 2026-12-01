@@ -1211,34 +1211,16 @@
     render();
   }
 
-  // ---- 保存。必ず「保存直前に最新の localStorage を読み直し、その 1 工程の arrange だけ」を書き換える。
-  //      画面が持っている古い写しで processes[] 全体を上書きしない（他の人の入力を巻き戻さないため）。----
+  // ---- 保存。必ず「保存直前に最新の作業票データを読み直し、その 1 工程の arrange だけ」を書き換える。
+  //      画面が持っている古い写しで processes[] 全体を上書きしない（他の人の入力を巻き戻さないため）。
+  //      ★PT-0001 是正：以前は localStorage へ直接書いていて同期の印（_sync）が付かなかった。
+  //        今は PT-0041 と同じ procWrite（共通の入口 writeProductData・derived）を通す。----
   function arrApply(row, mutate){
-    if(!row || !row.storeKey || !row.procId) return { ok:false, why:'対象の工程を特定できませんでした。画面を開き直してください。' };
-    let store = null;
-    try{ store = JSON.parse(localStorage.getItem(row.storeKey)); }catch(e){ store = null; }
-    if(!store || !Array.isArray(store.parts)) return { ok:false, why:'案件のデータを読み直せませんでした。画面を開き直してください。' };
-    // 工程の特定は工程 id で行う。同じ工程記号が複数あっても取り違えない。
-    let target = null;
-    for(let i=0;i<store.parts.length && !target;i++){
-      const p = store.parts[i];
-      if(row.partId && p.id !== row.partId) continue;
-      const list = p.processes || [];
-      for(let j=0;j<list.length;j++){ if(list[j].id === row.procId){ target = list[j]; break; } }
-    }
-    if(!target){   // 部品が見つからないときだけ、案件全体を工程 id で探す
-      for(let i=0;i<store.parts.length && !target;i++){
-        const list = store.parts[i].processes || [];
-        for(let j=0;j<list.length;j++){ if(list[j].id === row.procId){ target = list[j]; break; } }
-      }
-    }
-    if(!target) return { ok:false, why:'この工程が見つかりませんでした。別の端末で消された可能性があります。' };
-    const next = mutate(target.arrange || null);
-    if(!next) return { ok:false, why:'記録する内容がありません。' };
-    target.arrange = next;                      // ★変えるのはこの 1 工程の arrange だけ
-    try{ localStorage.setItem(row.storeKey, JSON.stringify(store)); }
-    catch(e){ return { ok:false, why:'保存できませんでした（'+(e && e.message ? e.message : e)+'）' }; }
-    return { ok:true };
+    return procWrite(row, function(target){
+      const next = mutate(target.arrange || null);
+      if(!next) return { ok:false, why:'記録する内容がありません。' };
+      target.arrange = next;                    // ★変えるのはこの 1 工程の arrange だけ
+    });
   }
 
   // ---- 入力画面（手配完了／取消）----
