@@ -213,6 +213,17 @@
   #arrOk{ background:#173a68; color:#fff; border:1px solid #173a68; }
   #arrClose{ background:#fff; color:#173a68; border:1px solid #c3cddd; }
   @media print{ .arrBtn,.arrUndo,.arrOverlay{ display:none !important; } }
+  /* ---- PT-0041：工程完了期限の「変更」（その工程 1 つの日付と午前・午後だけを変える） ---- */
+  .dueBtn{ font:inherit; font-size:11px; font-weight:600; padding:1px 8px; margin-left:6px; border:1px solid #c3cddd;
+           border-radius:999px; background:#fff; color:#173a68; cursor:pointer; vertical-align:middle; }
+  .dueBtn:hover{ border-color:#173a68; }
+  .dueBtn:disabled{ color:#9aa6b8; border-color:#e1e6ee; cursor:not-allowed; }
+  .arrBox select{ display:block; width:100%; font:inherit; font-size:13px; margin-top:3px;
+                  padding:6px 8px; border:1px solid #c3cddd; border-radius:6px; background:#fff; }
+  .dueNow{ font-size:12px; color:#5b6b84; margin:0 0 10px; }
+  #dueOk{ background:#173a68; color:#fff; border:1px solid #173a68; }
+  #dueClose{ background:#fff; color:#173a68; border:1px solid #c3cddd; }
+  @media print{ .dueBtn{ display:none !important; } }
 
   /* ==== 2026-11-01 工程別残品表 DESIGN 改修（表示だけ・抽出/判定/保存は不変） ==== */
   @media screen{
@@ -315,6 +326,18 @@
   @media print{ .pageTitleRow, .procToggle{ display:none !important; } }
 </style>
 <!-- PT-0001：手配完了／取消の入力画面。押したときだけ開き、確定したときだけ保存する -->
+<!-- PT-0041：工程完了期限の変更。押したときだけ開き、確定したときだけ保存する（その工程 1 つの日付と午前・午後だけ） -->
+<div id="dueModal" class="arrOverlay" style="display:none">
+  <div class="arrBox">
+    <h3>工程完了期限の変更</h3>
+    <p class="arrWhat" id="dueWhat"></p>
+    <p class="dueNow" id="dueNow"></p>
+    <label>日付 <span class="req">*</span><input type="date" id="dueDate"></label>
+    <label>午前・午後 <span class="req">*</span><select id="dueAmpm"><option value="AM">午前</option><option value="PM">午後</option></select></label>
+    <div class="arrNotice" id="dueNotice"></div>
+    <div class="arrBtns"><button type="button" id="dueOk">確定</button><button type="button" id="dueClose">やめる</button></div>
+  </div>
+</div>
 <div id="arrModal" class="arrOverlay" style="display:none">
   <div class="arrBox">
     <h3 id="arrTitle">手配完了の記録</h3>
@@ -848,6 +871,7 @@
             // 保存し直すときに「どの案件の（storeKey）どの部品の（partId）どの工程か（procId）」を
             // 取り違えないよう、そのまま持っておく。工程記号では特定しない（同じ記号が複数あるため）。
             storeKey: key, recordId: entries[i].recordId || '', partId: part.id, procId: proc.id,
+            caseProductNo: entries[i].productNo || '',   // PT-0041：保存先を共通の入口で引き直すための社内No.
             // arrange が無い＝未手配。ここでは読むだけで、実データには作らない（表示用の既定値）。
             arrange: proc.arrange || null,
             // PT-0018：「全体」の並び用（工程の日程順＝sortedProcesses の位置）
@@ -887,7 +911,9 @@
           procDue: cur.date||'', procAmpm: cur.ampm==='PM' ? 'PM' : 'AM',
           prevProc: prev ? ((prev.code||'')+(prev.ident||'')) : '-', nextProc: next ? ((next.code||'')+(next.ident||'')) : '-',
           isArrange: false, arrangeDue: '', arrangeAmpm: '',
-          storeKey: '', recordId: '', partId: '', procId: cur.id, arrange: null,   // 手配欄は手配行にだけ出す
+          // PT-0041：期限の変更で保存し直すため、どの案件の（storeKey）どの部品の（partId）工程かを持つ。手配欄は従来どおり手配行にだけ出す
+          storeKey: key, recordId: entries[i].recordId || '', partId: part.id, procId: cur.id, arrange: null,
+          caseProductNo: entries[i].productNo || '',
           isDone: isDoneProc,                                 // 左端✓（読取専用）＝実績入力の工程完了状態
           _rowKey: (order.productNo||'') + '_' + part.id + '_' + cur.id,
           // PT-0018：「全体」の並び用（工程の日程順）
@@ -1099,6 +1125,92 @@
     return null;
   }
 
+  // ---- PT-0041：工程 1 つを書き換えて保存する共通の手順 ----
+  //   保存の直前に共通の窓口（readProductData）で最新の作業票データを読み直し、工程 id で引いた 1 工程だけを
+  //   mutate で変え、共通の書き込み口 writeProductData へ「読んだテキストが親」＝derived として渡す（SYNC-RACE-01）。
+  //   画面が持っている古い写しで processes[] 全体を上書きしない（他の人の入力を巻き戻さないため）。
+  function caseRefOf(row){
+    if(row.recordId) return { productNo: row.caseProductNo || '', recordId: row.recordId };
+    return row.caseProductNo || '';
+  }
+  function procWrite(row, mutate){
+    if(!row || !row.storeKey || !row.procId) return { ok:false, why:'対象の工程を特定できませんでした。画面を開き直してください。' };
+    const SK = window.sakaeKeys;
+    let got = null;
+    try{ got = SK.readProductData('buhinhyo', caseRefOf(row)); }catch(e){ got = null; }
+    // 共通の窓口で引いた保存先が、画面の行の元（storeKey）と違うときは書かない（別の案件へ書くのを防ぐ）
+    if(!got || !got.value || got.key !== row.storeKey) return { ok:false, why:'案件のデータを読み直せませんでした。画面を開き直してください。' };
+    let store = null;
+    try{ store = JSON.parse(got.value); }catch(e){ store = null; }
+    if(!store || !Array.isArray(store.parts)) return { ok:false, why:'案件のデータを読み直せませんでした。画面を開き直してください。' };
+    // 工程の特定は工程 id で行う。同じ工程記号が複数あっても取り違えない。
+    let target = null;
+    for(let i=0;i<store.parts.length && !target;i++){
+      const p = store.parts[i];
+      if(row.partId && p.id !== row.partId) continue;
+      const list = p.processes || [];
+      for(let j=0;j<list.length;j++){ if(list[j].id === row.procId){ target = list[j]; break; } }
+    }
+    if(!target){   // 部品が見つからないときだけ、案件全体を工程 id で探す
+      for(let i=0;i<store.parts.length && !target;i++){
+        const list = store.parts[i].processes || [];
+        for(let j=0;j<list.length;j++){ if(list[j].id === row.procId){ target = list[j]; break; } }
+      }
+    }
+    if(!target) return { ok:false, why:'この工程が見つかりませんでした。別の端末で消された可能性があります。' };
+    const m = mutate(target);
+    if(m && m.ok === false) return m;
+    let res = null;
+    try{ res = SK.writeProductData('buhinhyo', caseRefOf(row), JSON.stringify(store), { kind:'derived', parentText: got.value }); }
+    catch(e){ return { ok:false, why:'保存できませんでした（'+(e && e.message ? e.message : e)+'）' }; }
+    if(!res || !res.ok) return { ok:false, why:'保存できませんでした（'+((res && (res.error||res.reason)) || '不明')+'）' };
+    return { ok:true, wrote: res.wrote };
+  }
+
+  // ---- PT-0041：計画の確定中か（個別日程表・作業票の「計画を確定する」と同じキーを見る）。
+  //   確定中は作業票と同じく日付を変えられない。持ち主を決められない旧データが残っているときも、安全側で変えない。----
+  function caseLocked(row){
+    const SK = window.sakaeKeys;
+    try{
+      if(SK.legacyOwnershipAmbiguous('kobetsuConfirm', caseRefOf(row)).blocked) return true;
+      const got = SK.readProductData('kobetsuConfirm', caseRefOf(row));
+      return !!(got && got.value);
+    }catch(e){ return true; }
+  }
+
+  // ---- PT-0041：工程完了期限の変更（その工程 1 つの date と ampm だけ。後ろの工程は動かさない）----
+  const $due = (id)=> document.getElementById(id);
+  let dueTarget = null;
+  function dueOpen(row){
+    if(caseLocked(row)){ alert('この案件は計画が確定済みです。日付を変えるには、作業票か個別日程表で確定を解除してください。'); return; }
+    dueTarget = row;
+    $due('dueWhat').textContent = row.orderNo + '　' + row.name + '　' + row.process;
+    $due('dueNow').textContent = '今の期限：' + (row.procDue ? fmtDate(row.procDue) + ' ' + (row.procAmpm==='PM'?'午後':'午前') : '（未設定）');
+    $due('dueDate').value = row.procDue || todayISO();
+    $due('dueAmpm').value = row.procAmpm === 'PM' ? 'PM' : 'AM';
+    $due('dueNotice').textContent = '';
+    $due('dueModal').style.display = 'flex';
+    $due('dueDate').focus();
+  }
+  function dueClose(){ $due('dueModal').style.display = 'none'; dueTarget = null; }
+  function dueConfirm(){
+    if(!dueTarget) return;
+    const notice = $due('dueNotice');
+    notice.textContent = '';
+    const date = ($due('dueDate').value||'').trim();
+    const ampm = $due('dueAmpm').value === 'PM' ? 'PM' : 'AM';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ notice.textContent = '日付を入れてください。'; return; }
+    // 保存の直前にもう一度確かめる（開いている間に別の画面で確定された場合）
+    if(caseLocked(dueTarget)){ notice.textContent = 'この案件は計画が確定済みになったため、変更できません。'; return; }
+    const res = procWrite(dueTarget, function(proc){
+      proc.date = date;                         // ★変えるのはこの 1 工程の date と ampm だけ
+      proc.ampm = ampm;
+    });
+    if(!res.ok){ notice.textContent = res.why; return; }
+    dueClose();
+    render();
+  }
+
   // ---- 保存。必ず「保存直前に最新の localStorage を読み直し、その 1 工程の arrange だけ」を書き換える。
   //      画面が持っている古い写しで processes[] 全体を上書きしない（他の人の入力を巻き戻さないため）。----
   function arrApply(row, mutate){
@@ -1296,6 +1408,7 @@
     }
 
     let html = '';
+    const lockCache = {};   // PT-0041：案件ごとの確定状態（この描画の間だけ）
     rows.forEach(row=>{
       const key = rowKey(row);
       const done = !!row.isDone;   // 工程完了状態（バーコード完了の記録・実績入力の完了登録のどちらか）
@@ -1322,7 +1435,15 @@
         + (row.isArrange ? '<span class="arrangeTag">手配</span>' : '') + '</td>';   // PT-0012：外注工程は手配行だけになったため「外注」印の工程行は無い
       html += '<td>'+(row.hours || row.hours===0 ? row.hours+'H' : '-')+'</td>';
       const ampmText = row.procDue ? '<span class="dueAmpm">'+(row.procAmpm==='PM'?'午後':'午前')+'</span>' : '';
-      html += '<td class="dueCell '+dueCls+'">'+fmtDate(row.procDue)+ampmText+badge+'</td>';
+      // PT-0041：工程完了期限の「変更」。確定中の案件は押せない（作業票と同じ）
+      let dueBtn = '';
+      if(row.procId && row.storeKey){
+        const lk = row.storeKey in lockCache ? lockCache[row.storeKey] : (lockCache[row.storeKey] = caseLocked(row));
+        dueBtn = '<button type="button" class="dueBtn" data-role="dueEdit" data-key="'+esc(key)+'"'
+          + (lk ? ' disabled title="計画が確定済みのため変更できません（作業票か個別日程表で確定を解除してください）"' : ' title="この工程の日付と午前・午後を変えます"')
+          + '>変更</button>';
+      }
+      html += '<td class="dueCell '+dueCls+'">'+fmtDate(row.procDue)+ampmText+badge+dueBtn+'</td>';
       // 手配期限。手配行だけに出す。前工程が取れない・日付が無い場合は勝手に推測せず「要確認」にする
       if(!row.isArrange){
         html += '<td class="dueCell">-</td>';
@@ -1454,6 +1575,17 @@
     if(!row) return;
     arrOpen(b.dataset.role === 'arrCancel' ? 'cancel' : 'done', row);
   });
+  // ---- PT-0041：工程完了期限の「変更」 ----
+  tableBody.addEventListener('click', (e)=>{
+    const b = e.target.closest('[data-role="dueEdit"]');
+    if(!b || b.disabled) return;
+    const row = arrRowByKey(b.dataset.key);
+    if(!row) return;
+    dueOpen(row);
+  });
+  document.getElementById('dueOk').addEventListener('click', dueConfirm);
+  document.getElementById('dueClose').addEventListener('click', dueClose);
+  document.getElementById('dueModal').addEventListener('click', (e)=>{ if(e.target && e.target.id === 'dueModal') dueClose(); });
   document.getElementById('arrOk').addEventListener('click', arrConfirm);
   document.getElementById('arrClose').addEventListener('click', arrClose);
   document.getElementById('arrModal').addEventListener('click', (e)=>{ if(e.target && e.target.id === 'arrModal') arrClose(); });
@@ -1462,7 +1594,8 @@
   window.addEventListener('storage', (e)=>{
     if(!e.key) return;
     // バーコードで工程完了が付いた（＝別タブの実績入力が書き込んだ）ときも描き直す
-    if(!window.sakaeKeys.isProductKey('buhinhyo', e.key) && e.key!==LOG_KEY && e.key!==RECORDS_KEY && e.key!==PROC_DONE_KEY) return;
+    if(!window.sakaeKeys.isProductKey('buhinhyo', e.key) && !window.sakaeKeys.isProductKey('kobetsuConfirm', e.key)   // PT-0041：確定・解除で「変更」の押せる・押せないを描き直す
+       && e.key!==LOG_KEY && e.key!==RECORDS_KEY && e.key!==PROC_DONE_KEY) return;
     render();
   });
 
