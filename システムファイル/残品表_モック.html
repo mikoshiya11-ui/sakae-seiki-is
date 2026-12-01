@@ -475,7 +475,8 @@
   const CASE_SORT_KEY = '__case__';
 
   function esc(s){
-    return (s==null?'':s).toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    return (s==null?'':s).toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/"/g,'&quot;').replace(/'/g,'&#39;');   // PT-0041 審査 LOW-1：属性（data-key など）の中でも壊れないよう引用符も逃がす
   }
 
   // NC1・NC2ウラなど、NCに続く数字部分だけを取り出す（NCMは対象外）。作業票・作業票印刷の並び替えと同じロジック
