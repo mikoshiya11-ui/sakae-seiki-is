@@ -156,10 +156,13 @@
     body{ background:#fff; }
     .topbar, .toolRow, .orphanBar, .debugToggleBtn, .debugPanel, .footNote, .checkCol{ display:none !important; }
     .wrap{ padding:0; max-width:none; }
-    .tableCard{ box-shadow:none; border-radius:0; }
+    .tableCard{ box-shadow:none; border-radius:0; overflow:visible; }   /* PT-0043：枠で右端の列を黙って切らない */
     .tableScroll{ overflow:visible; max-height:none; }
     .printTitle{ display:block; font-size:14px; font-weight:700; color:#1a2233; margin:0 0 6px; }
-    table{ font-size:10px; }
+    /* PT-0043：画面用の最小幅（1180px＝約 312mm）は印刷の幅（281mm）より広く、右端の列（手配・前工程・次工程）が切れていた。
+       印刷では最小幅を外して用紙の幅に収める（列の幅は中身に合わせて詰まる） */
+    table{ font-size:10px; min-width:0; }
+    td.nameCell, th.nameCell, td.modelCell, th.modelCell, td.dueCell, th.dueCell{ min-width:0; }   /* 品名・型式名は折り返して詰める */
     th, td{ padding:3px 5px; }
     thead{ display:table-header-group; }   /* 2ページ目以降にも見出しを出す */
     tbody tr{ page-break-inside:avoid; }
