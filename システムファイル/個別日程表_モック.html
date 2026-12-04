@@ -3496,7 +3496,8 @@
       const bs = part && buhinState.parts.find(p=>p.id===part.partId);
       if(code && bs){
         bs.processes = bs.processes || [];
-        bs.processes.push({ id: uid(), code: code, ident:'', machine:'', date: inputEl.value, note: '', ampm: 'AM', hours: '', days: 3 });
+        // PT-0042：ここで新しく作る DE/SU/PN は午後を初期値にする（作業票の「工程を編集」の行追加と同じ・PT-0010）
+        bs.processes.push({ id: uid(), code: code, ident:'', machine:'', date: inputEl.value, note: '', ampm: 'PM', hours: '', days: 3 });
         found = true;
       }
     }

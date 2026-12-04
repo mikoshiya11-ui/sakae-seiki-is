@@ -438,8 +438,6 @@
     return p[0]+'/'+p[1]+'/'+p[2] + (ampm==='PM' ? '午後' : (ampm==='AM' ? '午前' : ''));
   }
   // 工程表の小さいセル（着手など）は現物と同じく年（西暦）を出さず月/日だけにする
-  // 作業票の画面（作業票_モック.html の DATE_ONLY_CODES）と同じ：1日単位の工程で、午前/午後を出さない
-  const DATE_ONLY_CODES = { 'DE':true, 'SU':true, 'PN':true };
   function fmtDateShort(s){
     if(!s) return '';
     const p = String(s).split('-').map(Number);
@@ -553,9 +551,9 @@
       if(p){
         const hoursTxt = WORK_HOUR_CODES[p.code] ? (p.hours!=null && p.hours!=='' ? esc(p.hours)+'h' : '') : '';
         const startDate = p.date ? fmtDateShort(p.date) : '';
-        // PT-0040：工程が午前（正午締め）の時だけ日付の横に「午前」を付ける。作業票の画面の「半」と同じ決まり
-        // （午後は付けない・DE・SU・PN は日付だけの工程なので付けない）。欄が狭いので「午前」だけ小さい文字
-        const startAm = (p.date && p.ampm==='AM' && !DATE_ONLY_CODES[p.code]) ? '<span class="ampmTag">午前</span>' : '';
+        // PT-0040：工程が午前（正午締め）の時だけ日付の横に「午前」を付ける（午後は付けない）。欄が狭いので「午前」だけ小さい文字
+        // PT-0040 再対応（2026-12-04 榮製機 NG）：DE・SU・PN も午前なら付ける。工程を編集・工程別残品表の午前/午後と同じに見せる
+        const startAm = (p.date && p.ampm==='AM') ? '<span class="ampmTag">午前</span>' : '';
         rowsHtml += '<tr>'
           + sketchTd
           + '<td class="machineCell"><div class="cellLine cellLineTop dotted"></div><div class="cellLine cellLineBottom">'+esc(p.machine||'')+'</div></td>'
