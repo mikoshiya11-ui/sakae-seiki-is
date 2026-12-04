@@ -26,6 +26,8 @@ window.sakaePrintPaper = (function(){
 
   // opt: { button, standard:'A4', options:['A4','A3'], orientation:'landscape'|'portrait', relabel:true|false }
   //   orientations … 任意。用紙ごとの向き（例 { A4:'landscape' }）。書いていない用紙は orientation の向き（PT-0043）
+  //   sizes … 任意。選択肢の値と実際の用紙名が違う時の対応（例 { A5P:'A5' }＝値 A5P は A5 の用紙）。
+  //           同じ用紙を縦と横の 2 つで出したい時に、片方を別名の値にする（PT-0043 A5 縦）。書いていない値は値＝用紙名のまま
   //   relabel … 印刷ボタンの文字・説明に「A4横」などがあれば、選んだ用紙に合わせて書き換える
   //   relabelTargets … 任意。画面の用紙表記の要素の配列。文字の中の「A3横」などを、選んだ用紙に合わせて書き換える
   //   noteSizes … 任意。案内文に出す用紙の並び。省略時は「A4／A3」
@@ -37,7 +39,8 @@ window.sakaePrintPaper = (function(){
     const standard = opt.standard;
     const orient = opt.orientation;
     const orientOf = (p)=> (opt.orientations && opt.orientations[p]) || orient;
-    const label = (p)=> p + ORIENT_LABEL[orientOf(p)];
+    const sizeOf = (p)=> (opt.sizes && opt.sizes[p]) || p;
+    const label = (p)=> sizeOf(p) + ORIENT_LABEL[orientOf(p)];
 
     injectUiStyle();
     const pageStyle = document.createElement('style');
@@ -73,7 +76,7 @@ window.sakaePrintPaper = (function(){
         pageStyle.textContent = '';
       } else {
         root.setAttribute('data-print-paper', p);
-        pageStyle.textContent = '@media print{ @page{ size:' + p + ' ' + orientOf(p) + '; } }';
+        pageStyle.textContent = '@media print{ @page{ size:' + sizeOf(p) + ' ' + orientOf(p) + '; } }';
       }
       btnTexts.forEach((n, i)=>{ n.nodeValue = swap(btnTextOrig[i], p); });
       if(opt.relabel && titleOrig != null) btn.setAttribute('title', swap(titleOrig, p));

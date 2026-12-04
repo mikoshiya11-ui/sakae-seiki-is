@@ -173,9 +173,11 @@
     .badge{ border:1px solid #999; }
   }
   /* ---- PT-0027／PT-0043：標準（A3 縦）以外を選んだ時だけ（_printPaper.js が <html data-print-paper="A4"> などを付ける）。
-     A4 横は印刷幅が A3 縦と同じ 281mm なので組みはそのまま。A5 横（印刷幅 210−16＝194mm）は 281mm の組みを 0.69 倍（194÷281）して収める ---- */
+     A4 横は印刷幅が A3 縦と同じ 281mm なので組みはそのまま。A5 横（印刷幅 210−16＝194mm）は 281mm の組みを 0.69 倍（194÷281）して収める。
+     A5 縦（値 A5P・印刷幅 148−16＝132mm）は 281mm の組みを 0.469 倍（132÷281≒0.4698 を切り下げ）して収める。文字は小さくてよい（2026-12-04 テンチョー・菰田様確認） ---- */
   @media print{
     html[data-print-paper="A5"] .wrap{ width:281mm; zoom:0.69; }
+    html[data-print-paper="A5P"] .wrap{ width:281mm; zoom:0.469; }
   }
 
   .footNote{ font-size:12.5px; color:#a4adbc; text-align:center; margin-top:20px; line-height:1.7; }
@@ -1502,9 +1504,10 @@
 
   document.getElementById('printBtn').addEventListener('click', ()=>{ window.print(); });
   // PT-0027：印刷する用紙を印刷ボタンの前で選べるようにする
-  // PT-0043：標準は A3 縦。ほかに A4 横・A5 横（期限超過だけの時は A5 横へ自動で切り替える）
-  paperCtl = window.sakaePrintPaper.mount({ button: document.getElementById('printBtn'), standard:'A3', options:['A3','A4','A5'], orientation:'portrait',
-    orientations:{ A4:'landscape', A5:'landscape' }, noteSizes:'A3縦／A4横／A5横', relabel:true });
+  // PT-0043：標準は A3 縦。ほかに A4 横・A5 横・A5 縦（期限超過だけの時は A5 横へ自動で切り替える。A5 縦は人が選ぶ）
+  //   A5 縦は値 'A5P'（共通部品は値＝用紙名で同じ用紙を 2 つ持てないため、sizes で A5 の用紙に対応させる）
+  paperCtl = window.sakaePrintPaper.mount({ button: document.getElementById('printBtn'), standard:'A3', options:['A3','A4','A5','A5P'], orientation:'portrait',
+    orientations:{ A4:'landscape', A5:'landscape', A5P:'portrait' }, sizes:{ A5P:'A5' }, noteSizes:'A3縦／A4横／A5横／A5縦', relabel:true });
   paperForOver = false;
   syncPaperToOver();
   // 戻る／進むで再表示された時、共通部品は標準（A3 縦）へ戻すので、期限超過だけの表示中なら A5 横に合わせ直す
