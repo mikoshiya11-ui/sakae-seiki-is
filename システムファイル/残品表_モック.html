@@ -149,9 +149,10 @@
 
   .emptyState{ padding:60px 20px; text-align:center; color:#a4adbc; font-size:13px; line-height:1.8; }
 
-  /* ---- 印刷（A4横）。今開いているタブの一覧をそのまま刷る。操作用の部品は出さない ---- */
+  /* ---- 印刷（A3縦＝標準・PT-0043）。今開いているタブの一覧をそのまま刷る。操作用の部品は出さない ----
+     A3 縦の印刷幅（297−16＝281mm）は、前の標準の A4 横と同じ幅なので、表の組みは変わらない（縦に行が多く入る） */
   @media print{
-    @page{ size:A4 landscape; margin:8mm; }
+    @page{ size:A3 portrait; margin:8mm; }
     body{ background:#fff; }
     .topbar, .toolRow, .orphanBar, .debugToggleBtn, .debugPanel, .footNote, .checkCol{ display:none !important; }
     .wrap{ padding:0; max-width:none; }
@@ -165,10 +166,10 @@
     tbody tr.checked{ opacity:1; }         /* 薄いと紙で読めないため、印刷では取り消し線だけにする */
     .badge{ border:1px solid #999; }
   }
-  /* ---- PT-0027：用紙で A3 横を選んだ時だけ（_printPaper.js が <html data-print-paper="A3"> を付ける）。A4 横（標準）は上のまま変えない。
-     標準の A4 横の組み（印刷幅 281mm）のまま 1.4142 倍（A4→A3）して、A3 横の印刷幅（404mm）に収める ---- */
+  /* ---- PT-0027／PT-0043：標準（A3 縦）以外を選んだ時だけ（_printPaper.js が <html data-print-paper="A4"> などを付ける）。
+     A4 横は印刷幅が A3 縦と同じ 281mm なので組みはそのまま。A5 横（印刷幅 210−16＝194mm）は 281mm の組みを 0.69 倍（194÷281）して収める ---- */
   @media print{
-    html[data-print-paper="A3"] .wrap{ width:281mm; zoom:1.4142; }
+    html[data-print-paper="A5"] .wrap{ width:281mm; zoom:0.69; }
   }
 
   .footNote{ font-size:12.5px; color:#a4adbc; text-align:center; margin-top:20px; line-height:1.7; }
@@ -398,7 +399,7 @@
 
     <div class="toolRow">
       <label class="searchWrap"><svg class="searchIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg><input type="text" class="searchBox" id="searchBox" placeholder="社内No.・客先・品名で検索"></label>
-      <button type="button" class="printBtn" id="printBtn" title="今開いているタブの一覧をA4横で印刷します"><svg class="printIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M7 3h10v4H7z"/><path d="M5 8h14a3 3 0 0 1 3 3v6h-4v4H6v-4H2v-6a3 3 0 0 1 3-3zm3 8v3h8v-3zm10-5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>印刷する（A4横）</button>
+      <button type="button" class="printBtn" id="printBtn" title="今開いているタブの一覧をA3縦で印刷します"><svg class="printIcon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><path d="M7 3h10v4H7z"/><path d="M5 8h14a3 3 0 0 1 3 3v6h-4v4H6v-4H2v-6a3 3 0 0 1 3-3zm3 8v3h8v-3zm10-5.5a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>印刷する（A3縦）</button>
       <div class="summaryRow" id="summaryRow"></div>
     </div>
 
@@ -1056,6 +1057,13 @@
   // PT-0038：「期限超過 ○件」を押すと、期限超過（工程完了期限が過ぎた）の行だけにする。もう一度押すと元に戻す。
   // 数え方は上の件数と同じ（daysUntil(procDue) < 0）。この状態で印刷ボタンを押すと、その一覧だけが刷られる
   let overOnly = false;
+  // PT-0043：期限超過だけの時は用紙を A5 横、それ以外は A3 縦（標準）へ。切り替わった時だけ選び直す（その間に人が選んだ用紙は変えない）
+  let paperCtl = null, paperForOver = false;
+  function syncPaperToOver(){
+    if(!paperCtl || overOnly === paperForOver) return;
+    paperForOver = overOnly;
+    paperCtl.select(overOnly ? 'A5' : 'A3');
+  }
   function isOverRow(r){ const d = daysUntil(r.procDue); return d!==null && d<0; }
 
   // 手動✓の保存（loadChecks／saveChecks）は廃止（SAKAE-ZANPIN-DONE）。左端✓は行の isDone（工程完了状態）だけから描く。
@@ -1374,6 +1382,7 @@
 
     // PT-0038：このタブに期限超過が無くなったら（完了・タブ切替など）、絞り込みは自動で外す
     if(overOnly && !rowsForGroup(DATA, currentProc).some(isOverRow)) overOnly = false;
+    syncPaperToOver();
     const rows = getRows();
     const allRows = rowsForGroup(DATA, currentProc);
 
@@ -1486,8 +1495,14 @@
   });
 
   document.getElementById('printBtn').addEventListener('click', ()=>{ window.print(); });
-  // PT-0027：印刷する用紙（A4横＝標準／A3横）を印刷ボタンの前で選べるようにする
-  window.sakaePrintPaper.mount({ button: document.getElementById('printBtn'), standard:'A4', options:['A4','A3'], orientation:'landscape', relabel:true });
+  // PT-0027：印刷する用紙を印刷ボタンの前で選べるようにする
+  // PT-0043：標準は A3 縦。ほかに A4 横・A5 横（期限超過だけの時は A5 横へ自動で切り替える）
+  paperCtl = window.sakaePrintPaper.mount({ button: document.getElementById('printBtn'), standard:'A3', options:['A3','A4','A5'], orientation:'portrait',
+    orientations:{ A4:'landscape', A5:'landscape' }, noteSizes:'A3縦／A4横／A5横', relabel:true });
+  paperForOver = false;
+  syncPaperToOver();
+  // 戻る／進むで再表示された時、共通部品は標準（A3 縦）へ戻すので、期限超過だけの表示中なら A5 横に合わせ直す
+  window.addEventListener('pageshow', (e)=>{ if(e.persisted && paperCtl){ paperForOver = false; syncPaperToOver(); } });
 
   // PT-0038：「期限超過 ○件」を押すと期限超過だけ／もう一度押すと元に戻す
   summaryRow.addEventListener('click', (e)=>{
