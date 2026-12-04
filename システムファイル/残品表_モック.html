@@ -163,6 +163,9 @@
        印刷では最小幅を外して用紙の幅に収める（列の幅は中身に合わせて詰まる） */
     table{ font-size:10px; min-width:0; }
     td.nameCell, th.nameCell, td.modelCell, th.modelCell, td.dueCell, th.dueCell{ min-width:0; }   /* 品名・型式名は折り返して詰める */
+    /* 客先・手配（手配者・外注先・備考）・前工程なども折り返す。長い英数字も途中で折る。日付（期限の列）は折り返さない */
+    tbody td, tbody td.arrCell{ white-space:normal; overflow-wrap:anywhere; }   /* 画面の tbody td・.arrCell の nowrap より強く */
+    tbody td.dueCell{ white-space:nowrap; }
     th, td{ padding:3px 5px; }
     thead{ display:table-header-group; }   /* 2ページ目以降にも見出しを出す */
     tbody tr{ page-break-inside:avoid; }
