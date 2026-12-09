@@ -1,0 +1,17 @@
+{
+ "name": "SAKAE SEIKI-OS",
+ "short_name": "榮製機",
+ "description": "榮製機株式会社 製造業務システム",
+ "id": "./SAKAE%20SEIKI-iS.html",
+ "start_url": "./SAKAE%20SEIKI-iS.html",
+ "scope": "./",
+ "display": "standalone",
+ "lang": "ja",
+ "background_color": "#102a54",
+ "theme_color": "#102a54",
+ "icons": [
+  { "src": "システムファイル/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "システムファイル/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "システムファイル/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>設定｜SAKAE SEIKI-OS</title>
+<!-- 2026-12-09 テンチョー「アヤコさんが設定のとこでアプリを置けるようにしてくれてる。これをSANWA-OSとSAKAE SEIKI-OSにもつけたいね」
+     設定の頁：「アプリとしてインストール」の枠だけ（見本 MIKOSHIYA-OS f5969a8・三和 Cloud ede0556 の settings_app.js）。
+     ★業務データは持たない・読まない：_sakaeSync.js／Supabase は読み込まない（kv_store／localStorage に触れない）。ログインも要らない（案内の文だけ）。
+     ★Service Worker・オフライン・通知は入れない。Web Storage も使わない。 -->
+<link rel="manifest" href="../app.webmanifest">
+<meta name="theme-color" content="#102a54">
+<link rel="icon" href="icons/sakae.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icons/icon-16.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="榮製機">
+<style>
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:#F3F6FA; color:#304861; font-family:"Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif; }
+  .topbar{ height:62px; padding:0 30px; display:flex; align-items:center; background:#102F5F; }
+  .topbar .backLink{ color:#FFFFFF; font-size:15px; font-weight:600; text-decoration:none; white-space:nowrap; }
+  .topbar .backLink:hover{ text-decoration:underline; }
+  .topbar .sep{ display:inline-block; width:0; height:24px; border-left:1px solid #5D77A3; margin:0 18px; }
+  .topbar .brand{ font-size:18px; font-weight:800; letter-spacing:.01em; white-space:nowrap; color:#FFFFFF; }
+  .topbar .brand .os{ color:#F28A21; }
+  .topbar .pageName{ color:#FFFFFF; font-size:17px; font-weight:700; white-space:nowrap; }
+  .pageHead{ max-width:900px; margin:0 auto; padding:22px 30px 0; display:flex; align-items:center; gap:14px; }
+  .pageHead .ptAccent{ width:7px; height:40px; background:#F28A21; border-radius:2px; flex:0 0 auto; }
+  .pageTitle{ margin:0; font-size:28px; font-weight:800; color:#102F5F; letter-spacing:.02em; }
+  main{ max-width:900px; margin:0 auto; padding:18px 30px 48px; }
+
+  .app-install{ background:#fff; border:1px solid #C9D5E3; border-top:4px solid #4F6886; border-radius:10px; padding:20px 22px; box-shadow:0 4px 10px rgba(16,47,95,.08); }
+  .app-install h2{ margin:0 0 8px; font-size:22px; color:#102F5F; }
+  .app-install .app-lead{ margin:0 0 14px; color:#425C78; line-height:1.6; }
+  .app-install .app-top{ margin:0 0 16px; }
+  .app-install .app-btn{ font-size:18px; font-weight:bold; padding:12px 22px; border-radius:8px; border:0; background:#173B6D; color:#fff; cursor:pointer; font-family:inherit; }
+  .app-install .app-btn:hover{ background:#102F5F; }
+  .app-install .app-btn:focus-visible{ outline:3px solid #F28A21; outline-offset:2px; }
+  .app-install .app-done{ margin:0; font-weight:bold; color:#18A65B; }
+  .app-install .app-note{ margin:8px 0 0; color:#425C78; }
+  .app-install .app-tabs{ display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+  .app-install .app-tab{ font-size:15px; padding:8px 14px; border-radius:18px; border:1px solid #C9D5E3; background:#F3F6FA; color:#102F5F; cursor:pointer; font-family:inherit; }
+  .app-install .app-tab.on{ background:#4F6886; border-color:#4F6886; color:#fff; font-weight:bold; }
+  .app-install .app-group h3{ margin:12px 0 4px; font-size:16px; color:#102F5F; }
+  .app-install .app-group ol{ margin:0; padding-left:1.4em; line-height:1.7; color:#233; }
+
+  @media (max-width:700px){
+    .topbar{ height:auto; min-height:56px; padding:8px 16px; flex-wrap:wrap; row-gap:4px; }
+    .topbar .brand{ display:none; }
+    .topbar .brand + .sep{ display:none; }
+    .pageHead{ padding:16px 16px 0; }
+    .pageTitle{ font-size:24px; }
+    main{ padding:14px 12px 40px; }
+    .app-install{ padding:16px 14px; }
+  }
+</style>
+<script>
+/* 「アプリとしてインストール」の枠（三和 Cloud ede0556 の settings_app.js と同じ動き・名前と色だけ SAKAE）。
+ *   ・Chrome・Edge が「入れられる」と知らせてきた時（beforeinstallprompt）だけ、インストールのボタンを出す。
+ *   ・アプリの窓で開いている時（display-mode: standalone・iPhone の navigator.standalone）は「入れ済み」。
+ *   ・ほかは端末ごとの手順の文（開いた端末のタブを先に選ぶ・押せばほかの端末の手順も見られる）。
+ *   beforeinstallprompt は開いてすぐ 1 回だけ届くので、頁の頭で受けておく（DOM はその後で作る）。 */
+(function () {
+  "use strict";
+  var deferred = null, installedNow = false;
+  var LABEL = { ios: "iPhone・iPad", android: "Android", desktop: "Windows・Mac" };
+  var ORDER = ["ios", "android", "desktop"];
+  var STEPS = {
+    ios: [{ browser: "Safari", steps: [
+      "下（iPad は上）の共有ボタン（□に↑）を押す。見当たらなければ「…」→「共有」",
+      "「ホーム画面に追加」を押す（無ければ一覧を下へ送る）",
+      "名前は「榮製機」のまま「追加」を押す"] }],
+    android: [{ browser: "Chrome", steps: [
+      "右上の「⋮」を押す",
+      "「ホーム画面に追加」→「インストール」を押す（上にインストールのボタンが出ていれば、それでも入れられます）"] }],
+    desktop: [
+      { browser: "Chrome", steps: ["アドレスバーの右のインストールのアイコンを押す", "見当たらなければ「⋮」→「キャスト、保存、共有」→「ページをアプリとしてインストール」"] },
+      { browser: "Edge", steps: ["右上の「…」→「アプリ」→「このサイトをアプリとしてインストール」"] },
+      { browser: "Safari（Mac）", steps: ["メニューの「ファイル」→「Dock に追加」"] }]
+  };
+
+  function platform() {
+    var ua = navigator.userAgent || "";
+    if (/iPhone|iPad|iPod/i.test(ua)) { return "ios"; }
+    if (/Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1) { return "ios"; }   // iPadOS の Safari は Mac と名乗る
+    if (/Android/i.test(ua)) { return "android"; }
+    return "desktop";
+  }
+  function standalone() {
+    var dm = !!(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    return installedNow || dm || navigator.standalone === true;
+  }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+
+  var tab = platform(), box = null;
+  function render() {
+    box = box || document.getElementById("appInstall");
+    if (!box) { return; }
+    var state = standalone() ? "installed" : (deferred ? "button" : "steps");
+    box.setAttribute("data-state", state);
+    var top = box.querySelector(".app-top"); top.textContent = "";
+    if (state === "installed") {
+      top.appendChild(el("p", "app-done", "この端末には入れ済みです（アプリの窓で開いています）。"));
+    } else if (state === "button") {
+      var b = el("button", "app-btn", "アプリとしてインストール"); b.type = "button"; b.id = "appInstallBtn";
+      b.addEventListener("click", function () {
+        var e = deferred; if (!e) { return; }
+        deferred = null; render();   // 1 回しか使えない
+        Promise.resolve(e.prompt()).then(function () { return e.userChoice; }).catch(function () {}).then(render);
+      });
+      top.appendChild(b);
+      top.appendChild(el("p", "app-note", "押すと、この端末に「榮製機」のアイコンができます（" + (platform() === "desktop" ? "デスクトップ・タスクバー・スタート" : "ホーム画面") + "から開けます）。"));
+    } else {
+      top.appendChild(el("p", "app-note", "このブラウザでは、下の手順で入れてください。"));
+    }
+    var tabs = box.querySelector(".app-tabs"), pane = box.querySelector(".app-steps");
+    tabs.textContent = ""; pane.textContent = "";
+    ORDER.forEach(function (k) {
+      var t = el("button", "app-tab" + (k === tab ? " on" : ""), LABEL[k]); t.type = "button"; t.setAttribute("aria-pressed", k === tab ? "true" : "false"); t.setAttribute("data-k", k);
+      t.addEventListener("click", function () { tab = k; render(); });
+      tabs.appendChild(t);
+    });
+    STEPS[tab].forEach(function (g) {
+      var s = el("div", "app-group"); s.appendChild(el("h3", null, g.browser));
+      var ol = el("ol"); g.steps.forEach(function (x) { ol.appendChild(el("li", null, x)); }); s.appendChild(ol); pane.appendChild(s);
+    });
+  }
+
+  window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferred = e; render(); });   // ブラウザの小さな案内は出さず、この枠のボタンから入れる
+  window.addEventListener("appinstalled", function () { deferred = null; installedNow = true; render(); });
+  if (window.matchMedia) { var mq = window.matchMedia("(display-mode: standalone)"); if (mq.addEventListener) { mq.addEventListener("change", render); } }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", render); } else { render(); }
+  window.__sakaeAppInstall = { state: function () { return box ? box.getAttribute("data-state") : null; }, platform: platform };   // 試験で読むだけ
+})();
+</script>
+</head>
+<body>
+  <div class="topbar">
+    <a class="backLink" href="../SAKAE%20SEIKI-iS.html">← TOP へ戻る</a>
+    <span class="sep"></span>
+    <span class="brand">SAKAE SEIKI-<span class="os">OS</span></span>
+    <span class="sep"></span>
+    <span class="pageName">設定</span>
+  </div>
+  <div class="pageHead"><span class="ptAccent"></span><h1 class="pageTitle">設定</h1></div>
+  <main>
+    <section id="appInstall" class="app-install" aria-labelledby="appInstallTitle">
+      <h2 id="appInstallTitle">アプリとしてインストール</h2>
+      <p class="app-lead">この端末に「SAKAE SEIKI-OS」をアプリとして入れると、「榮製機」のアイコンから開けます（中身は今の SAKAE SEIKI-OS と同じ・ログインも同じ）。</p>
+      <div class="app-top"></div>
+      <div class="app-tabs" role="group" aria-label="端末"></div>
+      <div class="app-steps"></div>
+    </section>
+  </main>
+</body>
+</html>

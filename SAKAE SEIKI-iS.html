@@ -3,6 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- 2026-12-09 テンチョー「アヤコさんが設定のとこでアプリを置けるようにしてくれてる。これをSANWA-OSとSAKAE SEIKI-OSにもつけたいね」
+     アプリとしてインストール（見本 MIKOSHIYA-OS f5969a8・三和 Cloud ede0556）：目録・theme-color・アイコンだけ。Service Worker・オフライン・通知は入れない。 -->
+<link rel="manifest" href="app.webmanifest">
+<meta name="theme-color" content="#102a54">
+<link rel="icon" href="システムファイル/icons/sakae.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="システムファイル/icons/icon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="システムファイル/icons/icon-16.png">
+<link rel="apple-touch-icon" href="システムファイル/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="榮製機">
 <title>SAKAE SEIKI-iS｜榮製機株式会社 生産管理システム</title>
 <style>
   *{box-sizing:border-box;}
@@ -400,6 +409,9 @@
   .tbRight .tbIcon{ width:18px; height:18px; flex:0 0 auto; }
   #changePwLink{ text-decoration:none !important; }
   #changePwLink:hover{ color:#fff; text-decoration:underline !important; }
+  /* 2026-12-09 テンチョー「上の帯がいいか」：パスワード変更の隣に歯車の「設定」（押すと システムファイル/設定.html）。見た目はパスワード変更と同じ */
+  #settingsLink{ text-decoration:none !important; }
+  #settingsLink:hover{ color:#fff; text-decoration:underline !important; }
   .tbAvatar{ width:36px; height:36px; border-radius:50%; background:#c9d2df; display:inline-flex; align-items:center; justify-content:center; }
   .tbAvatar svg path, .tbAvatar svg circle{ fill:#143466; }
   .tbAvatar svg{ width:22px; height:22px; }
@@ -659,6 +671,8 @@
     .resultsTools{ margin-left:0; }
     #sortSel{ min-width:220px; }
   }
+  /* 2026-12-09（設定を足した時）帯の右が 1 行に収まらない幅（タブレット）では帯を高くして 2 行で見せる（今まで 64px 固定で、1 行目のパスワード変更が上で切れていた＝幅 701〜800 は前から）。1101 以上・スマホ（700 以下は元から高さ自動）は変わらない */
+  @media (min-width:701px) and (max-width:1100px){ .topbar{ height:auto; min-height:64px; padding-top:8px; padding-bottom:8px; } }
   /* スマホ：検索 → 新規作成 → 主要メニュー → 案件一覧 の縦積み（一覧はカード表示の形） */
   @media (max-width:700px){
     .topbar{ height:auto; min-height:56px; padding:8px 16px; }
@@ -679,7 +693,7 @@
   <!-- ★TOP デザイン刷新（2026-10-31）：ヘッダー → ヒーロー → 操作パネル → 案件フィルタ → 案件一覧。id・処理は従来どおり -->
   <div class="topbar">
     <div class="tbBrand"><span class="tbLogo">SAKAE SEIKI-<span class="os">OS</span></span><span class="tbCompany">製造業務システム</span></div>
-    <div class="tbRight"><span id="lastUpdatedLabel"></span><span id="changePwLink" class="tbItem" style="cursor:pointer;" title="ログインパスワードを変更します"><svg class="tbIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="700" fill="#143466" font-family="sans-serif">?</text></svg>パスワード変更</span><span class="tbItem"><svg class="tbIcon" viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>榮製機㈱社内システム</span><span class="tbAvatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.8-4.4 4.2-6.6 8.2-6.6s7.4 2.2 8.2 6.6z"/></svg></span></div>
+    <div class="tbRight"><span id="lastUpdatedLabel"></span><span id="changePwLink" class="tbItem" style="cursor:pointer;" title="ログインパスワードを変更します"><svg class="tbIcon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#fff"/><text x="12" y="17" text-anchor="middle" font-size="14" font-weight="700" fill="#143466" font-family="sans-serif">?</text></svg>パスワード変更</span><a id="settingsLink" class="tbItem" href="システムファイル/設定.html" title="この端末にアプリとして入れる方法など"><svg class="tbIcon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>設定</a><span class="tbItem"><svg class="tbIcon" viewBox="0 0 24 24" fill="#fff"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.4 7.4 0 0 0-1.7-1L15 3.5h-4l-.4 2.5a7.4 7.4 0 0 0-1.7 1l-2.4-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.4 7.4 0 0 0 1.7 1l.4 2.5h4l.4-2.5a7.4 7.4 0 0 0 1.7-1l2.4 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg>榮製機㈱社内システム</span><span class="tbAvatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="#fff"><circle cx="12" cy="8.5" r="4.2"/><path d="M3.8 21c.8-4.4 4.2-6.6 8.2-6.6s7.4 2.2 8.2 6.6z"/></svg></span></div>
   </div>
 
   <div class="hero" id="hero">
