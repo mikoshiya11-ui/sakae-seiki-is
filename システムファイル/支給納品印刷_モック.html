@@ -153,7 +153,6 @@
   const RECORDS_KEY = 'sakaeIS_records_v1';
   // 案件に紐づく保存キーの作り方は、全画面共通の窓口（_sakaeSync.js 冒頭の sakaeKeys）に集約してある。
   const BUHIN_PREFIX = window.sakaeKeys.productKeyPrefix('buhinhyo');
-  const DETAIL_PREFIX = window.sakaeKeys.productKeyPrefix('shikyuNouhin');
   const LINE_NOUHIN = 'nouhin';
   const LINE_SHIKYU = 'shikyu';
 
@@ -175,10 +174,22 @@
     try{ const raw = localStorage.getItem(RECORDS_KEY); if(raw) return JSON.parse(raw) || []; }catch(e){}
     return [];
   }
-  function loadBuhinOrder(productNo){
-    if(!productNo) return null;
+  // ★SHIKYU-PRINT-01（2026-12-14）：案件の指し方・読み方を一覧の画面（支給納品一覧_モック.html）とそろえる。
+  //   一覧は共通の窓口 writeProductData で案件番号（recordId）のキーへ保存する。
+  //   この画面が社内No.のキーを直接読むと、一覧で入れた支給が紙に出ない。読むのも必ず窓口 readProductData から。
+  const caseRef = (r) => ({ productNo: r.productNo || '', recordId: r.id || '' });
+  // 同じ社内No.の旧データが複数案件で共用されている場合は、どちらのものか決めずに空として扱う（一覧と同じ）。
+  function legacyBlocked(type, ref){
     try{
-      const got = window.sakaeKeys.readProductData('buhinhyo', productNo);
+      const a = window.sakaeKeys.legacyOwnershipAmbiguous(type, ref);
+      return !!(a && a.blocked);
+    }catch(e){ return false; }
+  }
+  function loadBuhinOrder(ref){
+    if(!ref || (!ref.productNo && !ref.recordId)) return null;
+    if(legacyBlocked('buhinhyo', ref)) return null;
+    try{
+      const got = window.sakaeKeys.readProductData('buhinhyo', ref);
       if(got.value){ const bs = JSON.parse(got.value); return (bs && bs.order) ? bs.order : null; }
     }catch(e){}
     return null;
@@ -186,8 +197,10 @@
   function productsFromRecords(){
     // ★PT-0036（2026-11-10・榮製機様）：納品完了（status==='done'）の案件は出さない（工程別残品表と同じ基準）。保存データは消さない
     return loadRecords().filter(r=> r && r.status !== 'done').map(r=>{
-      const o = loadBuhinOrder(r.productNo) || {};
+      const ref = caseRef(r);
+      const o = loadBuhinOrder(ref) || {};
       return {
+        recordId: ref.recordId,
         productNo: r.productNo || '',
         orderNo: o.orderNo || r.orderNo || '',
         customer: o.customer || r.customer || '',
@@ -197,9 +210,11 @@
       };
     }).filter(p=>p.productNo);
   }
-  function loadDetail(productNo){
+  function loadDetail(ref){
     try{
-      const raw = localStorage.getItem(DETAIL_PREFIX + productNo);
+      if(legacyBlocked('shikyuNouhin', ref)) return { dayNotes: [], shikyu: { enabled:false, date:'' } };
+      const got = window.sakaeKeys.readProductData('shikyuNouhin', ref);
+      const raw = got && got.value;
       if(raw){
         const d = JSON.parse(raw) || {};
         const sh = (d.shikyu && typeof d.shikyu === 'object') ? d.shikyu : {};
@@ -265,7 +280,7 @@
       warnBar.textContent = '指定された日（'+weekParam+'）はその週の途中だったため、同じ週の月曜（'+fmtKey(weekStart)+'）から7日間で印刷します。';
     }
 
-    const rows = productsFromRecords().map(p=> ({ p: p, d: loadDetail(p.productNo) })).sort(compareByDueDate);
+    const rows = productsFromRecords().map(p=> ({ p: p, d: loadDetail({ productNo: p.productNo, recordId: p.recordId }) })).sort(compareByDueDate);
 
     if(rows.length === 0){
       sheetArea.innerHTML = '';
@@ -361,7 +376,7 @@
 
   window.addEventListener('storage', (e)=>{
     if(!e.key) return;
-    if(e.key === RECORDS_KEY || window.sakaeKeys.isProductKey('buhinhyo', e.key) || e.key.indexOf(DETAIL_PREFIX)===0) build();
+    if(e.key === RECORDS_KEY || window.sakaeKeys.isProductKey('buhinhyo', e.key) || window.sakaeKeys.isProductKey('shikyuNouhin', e.key)) build();
   });
 
   build();
