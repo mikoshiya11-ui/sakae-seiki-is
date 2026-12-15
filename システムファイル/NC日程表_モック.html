@@ -1381,8 +1381,11 @@
       const unitCount = (Number(trackEl.dataset.unitCount) || currentUnitCount()) * UNITS_PER_DAY;
       const len = orig.end - orig.start;
       let newStart = orig.start + (unit - drag.startUnit);
+      // ★2026-12-15 修正：上限は「表示の最後の位置」（RANGE_START から数えた位置）で切る。
+      //   以前は表示の日数×4 を RANGE_START 起点の位置と比べていたため、表示が 17 日なら 7/22 で止まり、帯が 7/22 へ飛んでいた。
+      const maxUnit = Math.max(viewStartUnit() + unitCount - 1, orig.end);   // もとから表示の外にある帯は、引き戻さない
       if(newStart < 1) newStart = 1;
-      if(newStart + len > unitCount) newStart = unitCount - len;
+      if(newStart + len > maxUnit) newStart = maxUnit - len;
       working.start = newStart;
       working.end = newStart + len;
     }else if(mode==='resize-left'){
