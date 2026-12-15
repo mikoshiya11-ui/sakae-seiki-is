@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>全体進捗（試作）｜SAKAE SEIKI-OS</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif;background:#f2f4f8;color:#1a2233;font-size:14px}
+header{background:#173a68;color:#fff;height:56px;display:flex;align-items:center;padding:0 20px;gap:16px}
+header h1{font-size:18px;margin:0;font-weight:700}
+header .sub{font-size:12px;color:#cfd7e3}
+header .sp{flex:1}
+.mockbadge{background:#e67e22;color:#fff;font-size:11px;padding:3px 8px;border-radius:3px;font-weight:700}
+main{padding:16px 20px}
+.sum{display:flex;gap:12px;margin-bottom:14px}
+.card{flex:1;background:#fff;border:1px solid #dfe4ec;border-radius:6px;padding:10px 14px}
+.card .lb{font-size:12px;color:#5b6b84}
+.card .v{font-size:26px;font-weight:700;color:#173a68}
+.card .v small{font-size:13px;color:#5b6b84;font-weight:400;margin-left:4px}
+.card.warn .v{color:#b3261e}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.bar .seg button{border:1px solid #98a3b3;background:#fff;color:#3a4a63;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer}
+.bar .seg button:first-child{border-radius:4px 0 0 4px}
+.bar .seg button:last-child{border-radius:0 4px 4px 0;border-left:none}
+.bar .seg button.on{background:#173a68;color:#fff;border-color:#173a68}
+.bar .note{font-size:12px;color:#5b6b84}
+.bar .sp{flex:1}
+.bar .pr{border:1px solid #173a68;background:#fff;color:#173a68;padding:5px 12px;border-radius:4px;font:inherit;font-size:13px;cursor:pointer}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #cfd7e3}
+th{background:#e6eaf1;color:#3a4a63;font-size:12px;font-weight:700;text-align:left;padding:7px 8px;border-bottom:1px solid #cfd7e3;white-space:nowrap}
+td{padding:7px 8px;border-bottom:1px solid #eef1f6;vertical-align:middle}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:#f7f9fc}
+td.no a{color:#173b6d;font-weight:700;text-decoration:none}
+td.no a:hover{text-decoration:underline}
+.cl{font-size:12px;color:#5b6b84}
+.it{font-weight:600}
+.due{white-space:nowrap}
+.due .d{font-size:12px;color:#5b6b84;margin-left:4px}
+.due.week .d{color:#e67e22;font-weight:700}
+.prog{white-space:nowrap}
+.prog .t{font-size:12px;color:#3a4a63}
+.pb{width:110px;height:6px;background:#e6eaf1;border-radius:3px;margin-top:3px;overflow:hidden}
+.pb i{display:block;height:100%;background:#173a68}
+.late{white-space:nowrap;font-weight:700}
+.late.none{color:#7a879c;font-weight:400}
+.late.s{color:#a15c00}
+.late.l{color:#b3261e}
+.mk{display:inline-block;min-width:18px;text-align:center;font-size:11px;border-radius:3px;padding:1px 4px;margin-right:4px;color:#fff}
+.mk.s{background:#e67e22}.mk.l{background:#b3261e}
+.nm{color:#5b6b84;white-space:nowrap}
+.nm b{color:#3a4a63}
+.nx code{background:#eef1f6;border:1px solid #dfe4ec;border-radius:3px;padding:1px 5px;font-family:inherit;font-weight:700;color:#173a68}
+.nx .d{font-size:12px;color:#5b6b84;margin-left:4px}
+.gw{white-space:nowrap}
+.gw .z{color:#98a3b3}
+tr.rl{background:#fdf1f0}tr.rl td:first-child{box-shadow:inset 4px 0 0 #b3261e}
+tr.rs{background:#fff8ee}tr.rs td:first-child{box-shadow:inset 4px 0 0 #e67e22}
+.legend{margin-top:8px;font-size:12px;color:#5b6b84}
+.legend span{margin-right:14px}
+
+td.tg{width:28px;padding:0 0 0 8px}
+.tgb{border:1px solid #98a3b3;background:#fff;color:#173a68;width:22px;height:22px;border-radius:3px;cursor:pointer;font-size:12px;line-height:1;padding:0;transition:transform .1s}
+tr.open .tgb{transform:rotate(90deg);background:#173a68;color:#fff;border-color:#173a68}
+tr.det{cursor:default;background:#fafbfd!important}tr.det:hover{background:#fafbfd}
+tr.det>td{padding:0 0 10px 0;border-bottom:2px solid #cfd7e3}
+.gx{display:grid;grid-template-columns:380px 1fr;border-top:1px solid #dfe4ec}
+.gl,.gr{min-width:0}
+.gr{overflow-x:auto;border-left:1px solid #cfd7e3}
+.gh,.gn{height:28px;display:flex;align-items:center;border-bottom:1px solid #eef1f6;font-size:12px}
+.gh{background:#e6eaf1;color:#3a4a63;font-weight:700;padding:0 8px}
+.gn{padding:0 8px;gap:8px}
+.gn.pt{background:#f2f4f8;font-weight:700}
+.gn .ind{width:14px;flex:none;color:#98a3b3}
+.gn .nm2{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gn .st{width:64px;flex:none;font-size:11px;font-weight:700}
+.gn .pl{width:92px;flex:none;color:#5b6b84;font-size:11px;white-space:nowrap}
+.st.done{color:#173a68}.st.wip{color:#a15c00}.st.todo{color:#7a879c;font-weight:400}.st.late{color:#b3261e}.st.nm{color:#5b6b84}
+.cal{position:relative}
+.cal .row{height:28px;border-bottom:1px solid #eef1f6;position:relative}
+.cal .row.pt{background:#f2f4f8}
+.dh{display:flex;height:28px;background:#e6eaf1;border-bottom:1px solid #cfd7e3}
+.dh span{flex:none;width:16px;font-size:10px;text-align:center;line-height:28px;color:#5b6b84;border-left:1px solid #dfe4ec}
+.dh span.we{background:#dfe4ec}.dh span.m1{color:#173a68;font-weight:700}
+.wk{position:absolute;top:0;bottom:0;width:16px;background:rgba(207,215,227,.25)}
+.today{position:absolute;top:0;bottom:0;width:0;border-left:2px solid #e67e22;z-index:3}
+.today b{position:absolute;top:2px;left:2px;font-size:10px;color:#fff;background:#e67e22;padding:0 3px;border-radius:2px;white-space:nowrap}
+.b{position:absolute;top:7px;height:14px;border-radius:2px;font-size:9px;line-height:14px;color:#fff;text-align:center;overflow:hidden;z-index:2}
+.b.done{background:#173a68}
+.b.wip{background:#e67e22}
+.b.todo{background:#fff;border:1px solid #98a3b3;color:#5b6b84}
+.b.late{background:repeating-linear-gradient(45deg,#b3261e 0 4px,#d9534f 4px 8px)}
+.b.nm{background:#fff;border:1.5px dashed #5b6b84;color:#3a4a63}
+.b.part{top:10px;height:8px;background:#98a3b3;border-radius:4px}
+.gleg{font-size:11px;color:#5b6b84;padding:6px 8px;display:flex;gap:14px;flex-wrap:wrap}
+.gleg i{display:inline-block;width:22px;height:10px;vertical-align:middle;margin-right:4px;position:static}
+@media print{
+  .tgb{display:none}
+  td.tg{width:4px;padding:0}
+  tr.det>td{break-inside:auto}
+  .gr{overflow:visible}
+  .gn,.cal .row,.gh,.dh{break-inside:avoid}
+}
+.ponly{display:none}
+@media print{
+  @page{size:A3 landscape;margin:10mm}
+  body{background:#fff;font-size:11pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  header{height:auto;padding:0 0 4mm;background:#fff;color:#1a2233;border-bottom:2px solid #173a68}
+  header .sub{color:#5b6b84}
+  .mockbadge,.bar .seg,.bar .pr,.bar .note{display:none}
+  .ponly{display:inline}
+  main{padding:4mm 0 0}
+  .card{padding:2mm 4mm}
+  .card .v{font-size:18pt}
+  td,th{padding:1.6mm 2mm}
+  tr{break-inside:avoid}
+  td.no a{color:#1a2233}
+}
+
+header a.back{color:#cfe0f5;text-decoration:none;font-size:13px}
+.rule{margin-top:6px;font-size:11px;color:#7a879c;line-height:1.6}
+.empty{padding:30px;text-align:center;color:#5b6b84;background:#fff;border:1px solid #cfd7e3}
+@media print{ header a.back{display:none} }
+</style></head>
+<body>
+<header>
+  <a class="back" href="../SAKAE%20SEIKI-iS.html">← TOP</a>
+  <h1>全体進捗</h1><span class="sub" id="baseDay"></span>
+  <span class="sp"></span><span class="mockbadge">試作・読むだけ</span>
+</header>
+<main>
+  <div class="sum">
+    <div class="card"><div class="lb">進行中の案件</div><div class="v" id="sA">-<small>件</small></div></div>
+    <div class="card warn"><div class="lb">遅れのある案件</div><div class="v" id="sB">-<small>件</small></div></div>
+    <div class="card"><div class="lb" id="sCl">今週納期</div><div class="v" id="sC">-<small>件</small></div></div>
+    <div class="card"><div class="lb">外注・支給待ち</div><div class="v" id="sD">-<small>件</small></div></div>
+  </div>
+  <div class="bar">
+    <div class="seg"><button id="bDue" class="on">納期が近い順</button><button id="bLate">遅れが大きい順</button></div>
+    <span class="ponly" id="pSort"></span>
+    <span class="note">社内No を押すと個別日程表を開きます</span>
+    <span class="sp"></span><button class="pr" id="bAll">全部開く</button><button class="pr" id="bNone">全部閉じる</button><button class="pr" onclick="print()">印刷（A3 横）</button>
+  </div>
+  <table>
+    <thead><tr><th></th><th>社内No</th><th>客先・品名</th><th>納期</th><th>進み</th><th>遅れ</th><th>印なし</th><th>次の工程</th><th>外注・支給 待ち</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <div id="emptyMsg" class="empty" style="display:none">進行中の案件がありません。</div>
+  <div class="legend">
+    <span><span class="mk l">大</span>3日以上の遅れ（行の左に赤い線）</span>
+    <span><span class="mk s">小</span>1〜2日の遅れ（行の左に橙の線）</span>
+    <span>▸ を押すと、部品と工程の日程（帯）を開きます。</span>
+  </div>
+  <div class="rule" id="ruleText"></div>
+</main>
+<script src="_sakaeSupabaseConfig.js"></script>
+<script src="_sakaeSync.js"></script>
+<script>
+(function(){
+'use strict';
+// ============================================================
+// 全体進捗（試作・2026-12-15）
+// ★この画面は読むだけ。localStorage にも共有にも一切書かない。新しい保存キーも作らない。
+//   案件 … sakaeKeys.loadRecords（納品完了 status==='done' と削除済みは出さない）
+//   工程 … 作業票（buhinhyo）を sakaeKeys.readProductData で読む（v1／rid の両方・一覧と同じ窓口）
+//   完了 … 残品表と同じ：sakaeIS_procDoneLog_v1（バーコード・左端✓）＋ 実績ログ sakaeIS_jissekiLog_v1（completion が「未完」以外）
+//   着手 … 実績ログに「未完」の記録がある工程
+//   帯   … 工程の date＋ampm が終わりの半日、days 半日ぶん前へ伸ばしたところが始まり（作業票・個別日程表と同じ）
+// ============================================================
+const SK = window.sakaeKeys;
+const PROC_DONE_KEY = 'sakaeIS_procDoneLog_v1';
+const LOG_KEY = 'sakaeIS_jissekiLog_v1';
+// 進みの数に入れない準備の工程（日程の上の目印で、加工の工程ではない）
+const PREP_CODES = { 'DE':1, 'SU':1, '支給材':1, '在庫材':1, '完成品在庫':1 };
+const W = '日月火水木金土';
+const normCode = s => { try{ return String(s||'').trim().normalize('NFKC'); }catch(e){ return String(s||'').trim(); } };
+// 外注工程の判定は残品表（isExternalCode）と同じ
+const isExternal = c => { const n = normCode(c); return n.indexOf('外注') >= 0 || /^O./.test(n); };
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ---- 日付（半日単位：日 × 2 ＋ 午後なら 1） ----
+const pd = s => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s||'')); return m ? new Date(+m[1], +m[2]-1, +m[3]) : null; };
+const dayNo = d => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);
+const fromDayNo = n => { const d = new Date(n * 864e5); return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); };
+const fmt = d => (d.getMonth()+1) + '/' + d.getDate();
+const now = new Date();
+const TODAY = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+const T0 = dayNo(TODAY);
+function procSpan(p){
+  const e = pd(p.date); if(!e) return null;
+  const endH = dayNo(e) * 2 + (p.ampm === 'PM' ? 1 : 0);
+  const len = Math.max(1, parseInt(p.days, 10) || 1);
+  const startH = endH - (len - 1);
+  return { a: Math.floor(startH / 2), e: Math.floor(endH / 2) };   // 日の番号（始まり・終わり）
+}
+
+// ============================================================
+// ★遅れと印なしの決め方（仮）。テンチョーさんの判断で変えるときは、この関数だけを直す。
+//   済     … 完了の記録がある
+//   遅れ   … 完了の記録は無いが、実績（未完）があって着手は分かる。予定の終わりを過ぎている。日数＝今日−予定の終わり
+//   印なし … 完了の記録も実績も無く、予定の終わりを過ぎている（終わっているのに印が付いていないだけかもしれない）
+//   作業中 … 予定の期間に今日が入っている、または実績（未完）がある
+//   未着手 … それ以外（予定がまだ先・日付なし）
+// ============================================================
+const RULE_TEXT = '仮の決め方（テンチョーさんの判断待ち）：「済」＝完了の記録あり（バーコード・残品表の✓・実績入力の完了）。'
+  + '「遅れ」＝完了の記録は無いが実績（未完）があり、予定の終わりを過ぎた工程。日数は今日−予定の終わり。'
+  + '「印なし」＝完了の記録も実績も無く、予定の終わりを過ぎた工程（遅れには数えない）。'
+  + '「作業中」＝予定の期間に今日が入っている、または実績（未完）がある工程。DE・SU・支給材・在庫材・完成品在庫は数えない。';
+function classify(p, span, ctx){
+  if(ctx.done.has(p.id)) return { s:'done', late:0 };
+  const started = ctx.started.has(p.id);
+  if(span && span.e < ctx.today) return started ? { s:'late', late: ctx.today - span.e } : { s:'nm', late:0 };
+  if(started || (span && span.a <= ctx.today)) return { s:'wip', late:0 };
+  return { s:'todo', late:0 };
+}
+
+function readJson(key){ try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }catch(e){ return null; } }
+function loadCtx(){
+  const done = new Set(), started = new Set();
+  const map = readJson(PROC_DONE_KEY);
+  if(map && typeof map === 'object' && !Array.isArray(map)) Object.keys(map).forEach(k => { if(k) done.add(k); });
+  const log = readJson(LOG_KEY);
+  if(Array.isArray(log)) log.forEach(e => { if(!e || !e.procId) return; if(e.completion === '未完') started.add(e.procId); else done.add(e.procId); });
+  return { done, started, today: T0 };
+}
+function readProduct(type, ref){
+  try{
+    if(SK.legacyOwnershipAmbiguous){ const a = SK.legacyOwnershipAmbiguous(type, ref); if(a && a.blocked) return null; }
+    const got = SK.readProductData(type, ref);
+    return got && got.value ? JSON.parse(got.value) : null;
+  }catch(e){ return null; }
+}
+function buildCases(){
+  const ctx = loadCtx();
+  const dead = SK.activeDeletedRecordIds ? SK.activeDeletedRecordIds() : {};
+  const recs = SK.loadRecords().filter(r => r && r.status !== 'done' && !(r.id && dead[r.id]) && r.productNo);
+  return recs.map(r => {
+    const ref = { productNo: String(r.productNo||''), recordId: r.id || '' };
+    const bs = readProduct('buhinhyo', ref) || {};
+    const o = bs.order || {};
+    const parts = (Array.isArray(bs.parts) ? bs.parts : []).map(pt => {
+      const pr = (Array.isArray(pt.processes) ? pt.processes : []).filter(p => p && p.code && !PREP_CODES[normCode(p.code)]).map(p => {
+        const span = procSpan(p);
+        return Object.assign({ id: p.id, code: p.code, span, ext: isExternal(p.code) }, classify(p, span, ctx));
+      }).sort((a,b) => (a.span ? a.span.e : 1e9) - (b.span ? b.span.e : 1e9));
+      return { n: [pt.subNo, pt.name].filter(Boolean).join(' '), pr };
+    }).filter(pt => pt.pr.length);
+    const all = parts.flatMap(pt => pt.pr);
+    const sh = readProduct('shikyuNouhin', ref);
+    const shikyuWait = !!(sh && sh.shikyu && sh.shikyu.enabled && pd(sh.shikyu.date) && dayNo(pd(sh.shikyu.date)) >= T0);
+    const next = all.filter(p => p.s !== 'done').sort((a,b) => (a.span ? a.span.a : 1e9) - (b.span ? b.span.a : 1e9))[0] || null;
+    return {
+      ref, no: ref.productNo, cl: o.customer || r.customer || '', it: o.itemName || r.itemName || r.modelName || '',
+      due: o.dueDate || r.dueDate || '', parts,
+      tot: all.length, done: all.filter(p => p.s === 'done').length,
+      late: all.filter(p => p.s === 'late').length, mx: Math.max(0, ...all.map(p => p.late)),
+      nm: all.filter(p => p.s === 'nm').length,
+      next, gw: all.filter(p => p.ext && p.s !== 'done').length + (shikyuWait ? 1 : 0)
+    };
+  });
+}
+
+// ---- 表示 ----
+let D = [], mode = new URLSearchParams(location.search).get('sort') === 'late' ? 'late' : 'due';
+const OPEN = new Set();
+const SL = { done:'済', wip:'作業中', todo:'未着手', late:'遅れ', nm:'印なし' };
+const BL = { done:'✓', wip:'', todo:'', late:'!', nm:'?' };
+const CW = 16;
+let G0 = T0 - 35, GDAYS = 77;
+const px = n => (n - G0) * CW;
+function bar(cls, a, e, lb){ const l = px(a), w = Math.max((e - a + 1) * CW, CW); return '<div class="b '+cls+'" style="left:'+l+'px;width:'+w+'px">'+(lb||'')+'</div>'; }
+const dueNo = x => { const d = pd(x.due); return d ? dayNo(d) : null; };
+function detail(x){
+  const spans = x.parts.flatMap(p => p.pr).filter(p => p.span);
+  let L = '<div class="gh">部品・工程　／　状態　／　予定</div>', R = '', dh = '<div class="dh">';
+  for(let i=0;i<GDAYS;i++){ const d = fromDayNo(G0+i), w = d.getDay(), first = d.getDate()===1 || i===0;
+    dh += '<span class="'+(w===0||w===6?'we':'')+' '+(first?'m1':'')+'">'+(first?fmt(d):d.getDate())+'</span>'; }
+  dh += '</div>';
+  x.parts.forEach(p => {
+    const dn = p.pr.filter(q => q.s === 'done').length, sp = p.pr.filter(q => q.span);
+    const a = sp.length ? Math.min(...sp.map(q => q.span.a)) : null, e = sp.length ? Math.max(...sp.map(q => q.span.e)) : null;
+    L += '<div class="gn pt"><span class="ind">▾</span><span class="nm2">'+esc(p.n||'（部品）')+'</span><span class="st done">'+dn+' / '+p.pr.length+' 工程</span><span class="pl">'+(a!=null?fmt(fromDayNo(a))+'〜'+fmt(fromDayNo(e)):'日付なし')+'</span></div>';
+    R += '<div class="row pt">'+(a!=null?bar('part',a,e):'')+'</div>';
+    p.pr.forEach(q => {
+      L += '<div class="gn"><span class="ind">└</span><span class="nm2"><code style="background:#eef1f6;border:1px solid #dfe4ec;border-radius:3px;padding:0 4px;font-family:inherit;font-weight:700;color:#173a68">'+esc(q.code)+'</code></span><span class="st '+q.s+'">'+SL[q.s]+(q.s==='late'?' '+q.late+'日':'')+'</span><span class="pl">'+(q.span?fmt(fromDayNo(q.span.a))+'〜'+fmt(fromDayNo(q.span.e)):'日付なし')+'</span></div>';
+      R += '<div class="row">'+(q.span?bar(q.s,q.span.a,q.span.e,BL[q.s]):'')+'</div>';
+    });
+  });
+  let wk = ''; for(let i=0;i<GDAYS;i++){ const w = fromDayNo(G0+i).getDay(); if(w===0||w===6) wk += '<div class="wk" style="left:'+(i*CW)+'px"></div>'; }
+  const dn = dueNo(x);
+  const due = (dn!=null && dn>=G0 && dn<G0+GDAYS) ? '<div class="today" style="left:'+(px(dn)+CW)+'px;border-left:2px dashed #173a68"><b style="background:#173a68">納期</b></div>' : '';
+  const tl = '<div class="today" style="left:'+px(T0)+'px"><b>今日</b></div>';
+  return '<div class="gx"><div class="gl">'+L+'</div><div class="gr"><div class="cal" style="width:'+(GDAYS*CW)+'px">'+dh+R+wk+tl+due+'</div></div></div>'
+    + '<div class="gleg"><span><i class="b done"></i>済（✓）</span><span><i class="b wip"></i>作業中</span><span><i class="b todo"></i>未着手</span><span><i class="b late"></i>遅れ（!・斜線）</span><span><i class="b nm"></i>印なし（?・点線）</span><span>橙の縦線＝今日　紺の点線＝納期　灰の帯＝部品全体</span></div>';
+}
+function sorter(a, b){
+  const da = dueNo(a), db = dueNo(b);
+  const byDue = (da==null?1e9:da) - (db==null?1e9:db) || String(a.no).localeCompare(String(b.no), 'ja', { numeric:true });
+  return mode === 'due' ? byDue : ((b.mx - a.mx) || (b.late - a.late) || byDue);
+}
+function render(){
+  const tb = document.getElementById('tb');
+  const r = D.slice().sort(sorter);
+  document.getElementById('emptyMsg').style.display = r.length ? 'none' : 'block';
+  tb.innerHTML = r.map(x => {
+    const d = pd(x.due), n = d ? dayNo(d) - T0 : null, wk = n != null && n >= 0 && n <= WEEK_LEFT;
+    const lv = x.mx >= 3 ? 'l' : x.mx >= 1 ? 's' : '';
+    const late = x.late ? '<span class="mk '+lv+'">'+(lv==='l'?'大':'小')+'</span>'+x.late+'工程・最大'+x.mx+'日' : 'なし';
+    const href = window.sakaeCase ? window.sakaeCase.withCase('個別日程表_モック.html', x.ref) : '個別日程表_モック.html';
+    const op = OPEN.has(x.no + '|' + x.ref.recordId);
+    const pct = x.tot ? Math.round(x.done / x.tot * 100) : 0;
+    return '<tr class="'+(lv?'r'+lv:'')+' '+(op?'open':'')+'" data-k="'+esc(x.no+'|'+x.ref.recordId)+'">'
+      + '<td class="tg"><button class="tgb" title="部品と工程を開く">▸</button></td>'
+      + '<td class="no"><a href="'+esc(href)+'">'+esc(x.no)+'</a></td>'
+      + '<td><div class="it">'+esc(x.it)+'</div><div class="cl">'+esc(x.cl)+'</div></td>'
+      + '<td class="due '+(wk?'week':'')+'">'+(d ? fmt(d)+'（'+W[d.getDay()]+'）<span class="d">'+(n===0?'今日':n<0?(-n)+'日過ぎ':'あと'+n+'日')+'</span>' : '—')+'</td>'
+      + '<td class="prog"><div class="t">'+x.done+' / '+x.tot+' 工程</div><div class="pb"><i style="width:'+pct+'%"></i></div></td>'
+      + '<td class="late '+(lv||'none')+'">'+late+'</td>'
+      + '<td class="nm">'+(x.nm ? '<b>'+x.nm+'</b> 工程' : '—')+'</td>'
+      + '<td class="nx">'+(x.next ? '<code>'+esc(x.next.code)+'</code><span class="d">'+(x.next.span ? fmt(fromDayNo(x.next.span.a)) : '日付なし')+'</span>' : '—')+'</td>'
+      + '<td class="gw">'+(x.gw ? x.gw+' 件' : '<span class="z">—</span>')+'</td></tr>'
+      + (op ? '<tr class="det"><td colspan="9">'+detail(x)+'</td></tr>' : '');
+  }).join('');
+  document.getElementById('bDue').classList.toggle('on', mode === 'due');
+  document.getElementById('bLate').classList.toggle('on', mode !== 'due');
+  document.getElementById('pSort').textContent = '並び：' + (mode === 'due' ? '納期が近い順' : '遅れが大きい順');
+}
+const WEEK_LEFT = (7 - TODAY.getDay()) % 7;   // 今日から今週の日曜まで
+function load(){
+  D = buildCases();
+  const set = (id, v) => { document.getElementById(id).firstChild.nodeValue = v; };
+  set('sA', D.length); set('sB', D.filter(x => x.late).length);
+  set('sC', D.filter(x => { const d = pd(x.due); if(!d) return false; const n = dayNo(d) - T0; return n >= 0 && n <= WEEK_LEFT; }).length);
+  set('sD', D.filter(x => x.gw).length);
+  const sun = fromDayNo(T0 + WEEK_LEFT);
+  document.getElementById('sCl').textContent = '今週納期（' + fmt(TODAY) + '〜' + fmt(sun) + '）';
+  document.getElementById('baseDay').textContent = '基準日 ' + TODAY.getFullYear() + '/' + fmt(TODAY) + '（' + W[TODAY.getDay()] + '）　納品完了前の案件';
+  render();
+}
+document.getElementById('ruleText').textContent = RULE_TEXT;
+document.getElementById('tb').addEventListener('click', e => {
+  if(e.target.closest('a')) return;
+  const tr = e.target.closest('tr[data-k]'); if(!tr) return;
+  const k = tr.getAttribute('data-k'); OPEN.has(k) ? OPEN.delete(k) : OPEN.add(k); render();
+});
+document.getElementById('bDue').onclick = () => { mode = 'due'; render(); };
+document.getElementById('bLate').onclick = () => { mode = 'late'; render(); };
+document.getElementById('bAll').onclick = () => { D.forEach(x => OPEN.add(x.no + '|' + x.ref.recordId)); render(); };
+document.getElementById('bNone').onclick = () => { OPEN.clear(); render(); };
+// 他のタブ・共有の取り込みで変わったら読み直す（読むだけ）
+let reloadTimer = null;
+window.addEventListener('storage', () => { clearTimeout(reloadTimer); reloadTimer = setTimeout(load, 300); });
+load();
+(new URLSearchParams(location.search).get('open') || '').split(',').filter(Boolean).forEach(n => D.filter(y => y.no === n).forEach(y => OPEN.add(y.no + '|' + y.ref.recordId)));
+render();
+})();
+</script>
+</body></html>
