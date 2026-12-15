@@ -171,6 +171,12 @@
     }
     ac = P.ensureArrangementCheck(bs);
     const o = bs.order || {};
+    // ★2026-12-15：元の値がある欄は、空（または初めから入る値）なら元の値を見せる。保存はしない（人が違う値を入れた時だけ残る）
+    //   作成 ← 作業票の作成者（order.createdBy）／区分 ← 連絡書の科目（orderNotice.subject）。対応は P.categoryFromSubject
+    const inhCreatedBy = String(o.createdBy || '').trim();
+    const shownCreatedBy = ac.createdBy || inhCreatedBy;
+    const subjCat = P.categoryFromSubject ? P.categoryFromSubject((bs.orderNotice || {}).subject) : '';
+    const shownCategory = (ac.category === '新作' && subjCat && subjCat !== '新作') ? subjCat : ac.category;
 
     sheetOuter.innerHTML =
       '<div class="sheet">'
@@ -181,7 +187,7 @@
       +   '<div class="f"><label>品名</label><div class="readonlyVal">'+esc(o.itemName||'')+'</div></div>'
       +   '<div class="f"><label>入力日</label><div class="readonlyVal">'+esc(inputDateValue())+'</div></div>'
       +   '<div class="f"><label>区分</label><select id="categorySelect">'
-      +     ['新作','修改','予備品'].map(v=>'<option value="'+v+'"'+(ac.category===v?' selected':'')+'>'+v+'</option>').join('')
+      +     ['新作','修改','予備品'].map(v=>'<option value="'+v+'"'+(shownCategory===v?' selected':'')+'>'+v+'</option>').join('')
       +   '</select></div>'
       + '</div>'
       + '<table class="checkTable">'
@@ -190,7 +196,7 @@
       +   '<tbody id="checkBody">'+buildRows()+'</tbody>'
       + '</table>'
       + '<div class="footRow">'
-      +   '<div class="f"><span>作成</span><input type="text" id="createdByInput" value="'+esc(ac.createdBy)+'"></div>'
+      +   '<div class="f"><span>作成</span><input type="text" id="createdByInput" value="'+esc(shownCreatedBy)+'"></div>'
       +   '<div class="f"><span>承認</span><input type="text" id="approvedByInput" value="'+esc(ac.approvedBy)+'"></div>'
       + '</div>'
       + '</div>';
@@ -199,7 +205,7 @@
     // 受注日を変更した場合は、次回この画面を開いたとき（または他タブ更新の再描画時）に
     // 入力日と期限12項目がまとめて追随する。
     document.getElementById('categorySelect').addEventListener('change', (e)=>{ ac.category = e.target.value; });
-    document.getElementById('createdByInput').addEventListener('input', (e)=>{ ac.createdBy = e.target.value; });
+    document.getElementById('createdByInput').addEventListener('input', (e)=>{ ac.createdBy = (e.target.value.trim() === inhCreatedBy) ? '' : e.target.value; });
     document.getElementById('approvedByInput').addEventListener('input', (e)=>{ ac.approvedBy = e.target.value; });
     document.getElementById('checkBody').addEventListener('input', (e)=>{
       const tr = e.target.closest('tr[data-key]');

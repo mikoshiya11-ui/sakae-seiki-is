@@ -59,6 +59,9 @@ window.sakaeWorkStartPrint = (function(){
     if(!res || !res.ok) return null;
     return latest;
   }
+  // ★2026-12-15：連絡書の科目 → 手配チェックの区分（表示だけ。保存はしない）。対応の無い科目は ''＝写さない
+  const SUBJECT_TO_CATEGORY = { '新作':'新作', '改造':'修改', '修理':'修改', '修正':'修改' };
+  function categoryFromSubject(subject){ return SUBJECT_TO_CATEGORY[String(subject || '').trim()] || ''; }
   function ensureArrangementCheck(bs){
     bs.arrangementCheck = bs.arrangementCheck || { category:'新作', inputDate:'', items:{}, approvedBy:'', createdBy:'' };
     bs.arrangementCheck.items = bs.arrangementCheck.items || {};
@@ -113,5 +116,5 @@ window.sakaeWorkStartPrint = (function(){
     return sum;
   }
 
-  return { storageKeyFor, esc, ARRANGEMENT_CHECK_ITEMS, loadBs, saveArrangementCheck, ensureArrangementCheck, addBusinessDays, fmtDateJp, sumActualHours };
+  return { storageKeyFor, esc, ARRANGEMENT_CHECK_ITEMS, loadBs, saveArrangementCheck, ensureArrangementCheck, categoryFromSubject, addBusinessDays, fmtDateJp, sumActualHours };
 })();

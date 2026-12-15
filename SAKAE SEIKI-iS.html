@@ -1474,6 +1474,78 @@
     }catch(e){}
     return null;
   }
+  // ★2026-12-15（B）：連絡書の欄のうち、作業票に元の値があるものは「空なら作業票の値を見せる」。保存はしない
+  //   （保存する時に、作業票から写した値と同じなら空のまま残す＝作業票を変えると付いてくる・人が違う値を入れた時だけ残る）。
+  //   起票者 ← 作業票の作成者（order.createdBy）
+  //   設計日程（見積） ← 作業票の工程記号ごとに：見積工数＝processes[].hours の合計／大日程＝個別日程表の帯（終わり＝date・ampm、
+  //   始まり＝終わり −(days−1) 半日）の最も早い始まり〜最も遅い終わり。帯になる工程だけ（DE・SU・PN などの準備工程と日付なしは除く）
+  const INHERIT_PREP_CODES = ['DE','SU','PN','支給材','在庫材','外注-アダチ','完成品在庫'];
+  function inheritFromBuhin(bs){
+    const out = { drafter: '', rows: [] };
+    if(!bs) return out;
+    out.drafter = String((bs.order && bs.order.createdBy) || '').trim();
+    const byCode = new Map();
+    (bs.parts || []).forEach(p=>{
+      (p.processes || []).forEach(proc=>{
+        const code = String(proc.code || '').trim();
+        if(!code || INHERIT_PREP_CODES.indexOf(code) >= 0) return;
+        const m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(String(proc.date || ''));
+        if(!m) return;
+        const endHalf = (Date.UTC(+m[1], +m[2]-1, +m[3]) / 86400000) * 2 + (proc.ampm === 'PM' ? 1 : 0);
+        const startHalf = endHalf - (Math.max(1, Number(proc.days) || 3) - 1);
+        let g = byCode.get(code);
+        if(!g){ g = { name: code, hours: 0, hasHours: false, s: startHalf, e: endHalf }; byCode.set(code, g); }
+        const h = Number(proc.hours);
+        if(proc.hours !== '' && proc.hours != null && isFinite(h)){ g.hours += h; g.hasHours = true; }
+        if(startHalf < g.s) g.s = startHalf;
+        if(endHalf > g.e) g.e = endHalf;
+      });
+    });
+    byCode.forEach(g=>{
+      const toDate = (h)=>{ const d = new Date(Math.floor(h/2) * 86400000); return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0'); };
+      out.rows.push({ name: g.name, amount: g.hasHours ? String(Math.round(g.hours * 100) / 100) : '', from: toDate(g.s), to: toDate(g.e) });
+    });
+    return out;
+  }
+  // 表示用：記録の行の空いた欄を作業票の値で埋め、記録に無い工程は後ろに足す（記録の値は変えない）
+  function mergeDesignRows(stored, inhRows){
+    const rows = (stored || []).map(r=> Object.assign({}, r));
+    const used = new Set();
+    rows.forEach(r=>{
+      const ih = inhRows.find(x=> x.name === String(r.name || '').trim());
+      if(!ih) return;
+      used.add(ih.name);
+      if(!r.amount) r.amount = ih.amount;
+      if(!r.from) r.from = ih.from;
+      if(!r.to) r.to = ih.to;
+    });
+    inhRows.forEach(ih=>{ if(!used.has(ih.name)) rows.push({ name: ih.name, amount: ih.amount, from: ih.from, to: ih.to, memo: '' }); });
+    return rows;
+  }
+  // 保存用：作業票から写した値と同じ欄は空に戻す。記録に無かった工程で、写した値のままの行は落とす
+  function stripInheritedDesignRows(rows, inhRows, storedNames){
+    const out = [];
+    (rows || []).forEach(r=>{
+      const ih = inhRows.find(x=> x.name === String(r.name || '').trim());
+      if(!ih){ out.push(r); return; }
+      const c = Object.assign({}, r);
+      if(String(c.amount || '') === String(ih.amount || '')) c.amount = '';
+      if(String(c.from || '') === String(ih.from || '')) c.from = '';
+      if(String(c.to || '') === String(ih.to || '')) c.to = '';
+      if(!storedNames.has(ih.name) && !c.amount && !c.from && !c.to && !String(c.memo || '').trim()) return;
+      out.push(c);
+    });
+    return out;
+  }
+  function withInherited(rec){
+    if(!rec) return rec;
+    const inh = inheritFromBuhin(loadBuhinState(rec.productNo));
+    const r = Object.assign({}, rec);
+    if(!String(r.drafter || '').trim() && inh.drafter) r.drafter = inh.drafter;
+    r.designSchedule = mergeDesignRows(rec.designSchedule, inh.rows);
+    return r;
+  }
+  let formInherit = null;   // 開いているフォームの「作業票から写した値」（保存の時に同じ値を空へ戻すため）
   function mergedRecForForm(rec){
     if(!rec) return rec;
     const bs = loadBuhinState(rec.productNo);
@@ -2136,6 +2208,10 @@
     values.dueDate = document.getElementById('f_dueDate').value;
     Object.keys(TOPFORM_RADIO).forEach(k=>{ values[k] = getRadio(TOPFORM_RADIO[k]); });
     values.designSchedule = collectDesignRows();
+    if(formInherit){
+      if(formInherit.drafter && String(values.drafter || '').trim() === formInherit.drafter) values.drafter = '';
+      values.designSchedule = stripInheritedDesignRows(values.designSchedule, formInherit.rows, formInherit.storedNames);
+    }
     values.designPlan = collectPlanMilestones();
     values.costSummary = collectTableRows(COST_ITEMS, 'cost');
     values.registration = {};
@@ -2260,6 +2336,12 @@
     regClearedKeys = new Set();
     // 作業票側で客先・型式・納期などが更新されている場合があるため、開く直前に必ず最新値へマージする
     if(isEdit) rec = mergedRecForForm(rec);
+    formInherit = null;
+    if(isEdit && rec){
+      const inh = inheritFromBuhin(loadBuhinState(rec.productNo));
+      formInherit = { drafter: inh.drafter, rows: inh.rows, storedNames: new Set((rec.designSchedule || []).map(r=> String(r.name || '').trim())) };
+      rec = withInherited(rec);
+    }
     const reg = (rec && rec.registration) || {};
     FORM_FIELD_IDS.forEach(id=>{ document.getElementById(id).value = rec ? (rec[FORM_FIELD_KEYS[id]] || '') : ''; });
     Object.keys(REG_FIELD_KEYS).forEach(id=>{ document.getElementById(id).value = rec ? (reg[REG_FIELD_KEYS[id]] || '') : ''; });
@@ -2296,7 +2378,7 @@
     if(!isEdit) document.getElementById('f_orderNo').focus();
   }
   function openNew(){ templateSourceRef = null; openForm(null); }
-  function closeNew(){ newOverlay.style.display = 'none'; formEditId = null; formBase = null; }
+  function closeNew(){ newOverlay.style.display = 'none'; formEditId = null; formBase = null; formInherit = null; }
   function todayStr(){
     const d = new Date();
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -2558,7 +2640,7 @@
   function openDetail(id){
     let rec = records.find(r=>r.id===id);
     if(!rec) return;
-    rec = mergedRecForForm(rec); // 作業票側の最新値（客先・型式・納期など）を表示に反映
+    rec = withInherited(mergedRecForForm(rec)); // 作業票側の最新値（客先・型式・納期など）を表示に反映／起票者・設計日程は空なら作業票から（2026-12-15）
     currentDetailId = id;
     detailTitle.textContent = rec.orderNo + '　案件詳細';
     const rows = [
