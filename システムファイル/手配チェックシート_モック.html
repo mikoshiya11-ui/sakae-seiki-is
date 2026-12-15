@@ -171,12 +171,9 @@
     }
     ac = P.ensureArrangementCheck(bs);
     const o = bs.order || {};
-    // ★2026-12-15：元の値がある欄は、空（または初めから入る値）なら元の値を見せる。保存はしない（人が違う値を入れた時だけ残る）
-    //   作成 ← 作業票の作成者（order.createdBy）／区分 ← 連絡書の科目（orderNotice.subject）。対応は P.categoryFromSubject
+    // ★2026-12-15：作成は、空なら作業票の作成者（order.createdBy）を見せる。保存はしない（人が違う値を入れた時だけ残る）
     const inhCreatedBy = String(o.createdBy || '').trim();
     const shownCreatedBy = ac.createdBy || inhCreatedBy;
-    const subjCat = P.categoryFromSubject ? P.categoryFromSubject((bs.orderNotice || {}).subject) : '';
-    const shownCategory = (ac.category === '新作' && subjCat && subjCat !== '新作') ? subjCat : ac.category;
 
     sheetOuter.innerHTML =
       '<div class="sheet">'
@@ -187,7 +184,7 @@
       +   '<div class="f"><label>品名</label><div class="readonlyVal">'+esc(o.itemName||'')+'</div></div>'
       +   '<div class="f"><label>入力日</label><div class="readonlyVal">'+esc(inputDateValue())+'</div></div>'
       +   '<div class="f"><label>区分</label><select id="categorySelect">'
-      +     ['新作','修改','予備品'].map(v=>'<option value="'+v+'"'+(shownCategory===v?' selected':'')+'>'+v+'</option>').join('')
+      +     ['新作','修改','予備品'].map(v=>'<option value="'+v+'"'+(ac.category===v?' selected':'')+'>'+v+'</option>').join('')
       +   '</select></div>'
       + '</div>'
       + '<table class="checkTable">'
