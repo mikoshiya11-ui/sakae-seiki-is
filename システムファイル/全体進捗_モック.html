@@ -94,12 +94,19 @@ tr.det>td{padding:0 0 10px 0;border-bottom:2px solid #cfd7e3}
 .gleg{font-size:11px;color:#5b6b84;padding:6px 8px;display:flex;gap:14px;flex-wrap:wrap}
 .gleg i{display:inline-block;width:22px;height:10px;vertical-align:middle;margin-right:4px;position:static}
 @media print{
+  thead th{position:static;box-shadow:none}
   .tgb{display:none}
   td.tg{width:4px;padding:0}
   tr.det>td{break-inside:auto}
   .gr{overflow:visible}
   .gn,.cal .row,.gh,.dh{break-inside:avoid}
 }
+thead th{position:sticky;top:0;z-index:6;box-shadow:0 1px 0 #cfd7e3}
+.dh{flex-direction:column;height:28px}
+.dh .mrow{position:relative;height:12px;border-bottom:1px solid #dfe4ec}
+.dh .mrow b{position:absolute;top:0;font-size:10px;line-height:12px;color:#173a68;padding-left:3px;border-left:1px solid #98a3b3;white-space:nowrap}
+.dh .drow{display:flex;height:16px}
+.dh .drow span{line-height:16px}
 .ponly{display:none}
 @media print{
   @page{size:A3 landscape;margin:10mm}
@@ -271,10 +278,11 @@ function bar(cls, a, e, lb){ const l = px(a), w = Math.max((e - a + 1) * CW, CW)
 const dueNo = x => { const d = pd(x.due); return d ? dayNo(d) : null; };
 function detail(x){
   const spans = x.parts.flatMap(p => p.pr).filter(p => p.span);
-  let L = '<div class="gh">部品・工程　／　状態　／　予定</div>', R = '', dh = '<div class="dh">';
+  let L = '<div class="gh">部品・工程　／　状態　／　予定</div>', R = '', mr = '', dr = '';
   for(let i=0;i<GDAYS;i++){ const d = fromDayNo(G0+i), w = d.getDay(), first = d.getDate()===1 || i===0;
-    dh += '<span class="'+(w===0||w===6?'we':'')+' '+(first?'m1':'')+'">'+(first?fmt(d):d.getDate())+'</span>'; }
-  dh += '</div>';
+    if(first) mr += '<b style="left:'+(i*CW)+'px">'+d.getFullYear()+'/'+(d.getMonth()+1)+'</b>';
+    dr += '<span class="'+(w===0||w===6?'we':'')+' '+(first?'m1':'')+'">'+d.getDate()+'</span>'; }
+  const dh = '<div class="dh"><div class="mrow">'+mr+'</div><div class="drow">'+dr+'</div></div>';
   x.parts.forEach(p => {
     const dn = p.pr.filter(q => q.s === 'done').length, sp = p.pr.filter(q => q.span);
     const a = sp.length ? Math.min(...sp.map(q => q.span.a)) : null, e = sp.length ? Math.max(...sp.map(q => q.span.e)) : null;
